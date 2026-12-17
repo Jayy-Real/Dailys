@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dailys</title>
+
+    <script>
+        (function ()
+        {
+            let Theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+            try
+            {
+                const Saved = JSON.parse(localStorage.getItem("DailysSettings"));
+
+                if (Saved && Saved.Theme)
+                {
+                    Theme = Saved.Theme;
+                }
+            }
+            catch
+            {
+                Theme = Theme;
+            }
+
+            document.documentElement.dataset.theme = Theme;
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root
+        {
+            --Parchment: #f3eee3;
+            --ParchmentMid: #ece5d8;
+            --ParchmentDeep: #ddd3bf;
+            --Paper: #faf6ee;
+            --PaperLine: #ddd3bf;
+            --Ink: #495366;
+            --InkSoft: #5a6377;
+            --Slate: #3b4255;
+            --Teal: #326270;
+            --TealLight: #3d7381;
+            --Lavender: #9a82db;
+            --LavenderDeep: #7b5fc7;
+            --Tan: #d3bc8e;
+            --TanLight: #dcc89f;
+            --Gold: #e8ac3a;
+            --GoldDeep: #a8731a;
+            --GoldTint: #f5ecd3;
+            --Green: #6fb85f;
+            --Rose: #d05a4a;
+            --LeftWidth: 340px;
+            --Diamond: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        *
+        {
+            box-sizing: border-box;
+            margin: 0px;
+            padding: 0px;
+        }
+
+        body
+        {
+            background-color: #0f1730;
+            color: var(--Ink);
+            font-family: 'Alegreya Sans', sans-serif;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        body::before
+        {
+            content: '';
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            z-index: -1;
+            width: 100%;
+            height: 100vh;
+            height: 100lvh;
+            background-image: url("Background.png");
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        button,
+        input
+        {
+            color: inherit;
+            font-family: inherit;
+            font-size: inherit;
+        }
+
+        main
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 80px 32px 48px 32px;
+            isolation: isolate;
+        }
+
+        #Book
+        {
+            position: relative;
+            width: 100%;
+            max-width: 980px;
+            height: 620px;
+            padding: 14px;
+            border-radius: 22px;
+            background-color: var(--Slate);
+            box-shadow: 0px 24px 60px rgba(20, 25, 40, 0.45), inset 0px 0px 0px 2px rgba(211, 188, 142, 0.6);
+        }
+
+        #Tabs
+        {
+            position: absolute;
+            top: 0px;
+            left: 64px;
+            z-index: -1;
+            display: flex;
+            gap: 10px;
+        }
+
+        .Tab
+        {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            width: 68px;
+            height: 120px;
+            width: 68px;
+            height: 120px;
+            padding: 40px 0px 0px 0px;
+            border: none;
+            background-color: var(--Teal);
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+            clip-path: polygon(0% 0%, 50% 24%, 100% 0%, 100% 100%, 0% 100%);
+            color: var(--ParchmentMid);
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 22px;
+            text-align: center;
+            cursor: pointer;
+            transform: translateY(-36px);
+            transition-property: transform, filter;
+            transition-duration: 250ms;
+            transition-timing-function: ease;
+        }
+
+        .Tab[aria-pressed="true"],
+        .Tab:hover,
+        .Tab:focus-visible
+        {
+            transform: translateY(-72px);
+        }
+
+        .Tab[data-filter="active"]
+        {
+            background-color: #a9403a;
+        }
+
+        .Tab[data-filter="done"]
+        {
+            background-color: #387048;
+        }
+
+        .Tab[data-filter="active"]:hover
+        {
+            background-color: #bc5048;
+        }
+
+        .Tab[data-filter="done"]:hover
+        {
+            background-color: #468458;
+        }
+
+        #Ribbon
+        {
+            position: absolute;
+            top: -4px;
+            right: 18px;
+            z-index: 2;
+            width: 30px;
+            height: 84px;
+            background-color: #4a86c8;
+            clip-path: polygon(0px 0px, 100% 0px, 100% 100%, 50% 82%, 0px 100%);
+        }
+
+        #Pages
+        {
+            position: relative;
+            display: flex;
+            height: 100%;
+            border-radius: 12px;
+            background-color: var(--Parchment);
+            overflow: hidden;
+        }
+
+        #Pages::before
+        {
+            content: '';
+            position: absolute;
+            top: 0px;
+            bottom: 0px;
+            left: var(--LeftWidth);
+            z-index: 1;
+            width: 44px;
+            background-image: linear-gradient(90deg, rgba(73, 83, 102, 0), rgba(73, 83, 102, 0.14) 45%, rgba(73, 83, 102, 0.26) 50%, rgba(255, 255, 255, 0.35) 52%, rgba(73, 83, 102, 0));
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .InsideBook
+        {
+            display: flex;
+            flex-direction: column;
+            padding: 36px 32px 32px 32px;
+        }
+
+        #LeftSide
+        {
+            flex-shrink: 0;
+            width: var(--LeftWidth);
+            background-image: linear-gradient(90deg, var(--Parchment) 0%, var(--ParchmentMid) 70%, var(--ParchmentDeep) 100%);
+        }
+
+        #RightSide
+        {
+            flex: 1;
+            gap: 16px;
+            min-width: 0px;
+            padding: 36px 40px 32px 40px;
+            background-image: linear-gradient(90deg, var(--ParchmentDeep) 0%, var(--ParchmentMid) 10%, var(--Parchment) 100%);
+        }
+
+        .BookTitle,
+        #Count
+        {
+            color: var(--Slate);
+            font-family: 'Alegreya', serif;
+            font-weight: 700;
+        }
+
+        .BookTitle
+        {
+            font-size: 46px;
+            letter-spacing: -0.5px;
+            line-height: 50px;
+        }
+
+        #Tagline
+        {
+            margin-top: 6px;
+            color: var(--InkSoft);
+            font-size: 17px;
+            line-height: 22px;
+        }
+
+        #OuterCircle
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            align-self: center;
+            flex-shrink: 0;
+            width: 132px;
+            height: 132px;
+            margin: 32px 0px 28px 0px;
+            padding: 8px;
+            border: 2px solid rgba(73, 83, 102, 0.3);
+            border-radius: 50%;
+            transition-property: border-color, box-shadow;
+            transition-duration: 400ms;
+            transition-timing-function: ease;
+        }
+
+        #InnerCircle
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            border: 1px dashed rgba(73, 83, 102, 0.3);
+            border-radius: 50%;
+        }
+
+        #Count
+        {
+            font-size: 40px;
+        }
+
+        #LoadingBar
+        {
+            flex-shrink: 0;
+            height: 10px;
+            margin-bottom: auto;
+            border-radius: 999px;
+            background-color: rgba(73, 83, 102, 0.14);
+            overflow: hidden;
+        }
+
+        #LoadingFill
+        {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background-color: var(--Lavender);
+            transition-property: width, background-color;
+            transition-duration: 400ms;
+            transition-timing-function: ease;
+        }
+
+        #LeftSide.Complete #OuterCircle
+        {
+            border-color: var(--Gold);
+            box-shadow: 0px 0px 24px rgba(232, 172, 58, 0.35);
+        }
+
+        #LeftSide.Complete #LoadingFill
+        {
+            background-color: var(--Gold);
+        }
+
+        .Divider
+        {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 24px;
+            margin-bottom: 18px;
+        }
+
+        .Divider::before,
+        .Divider::after
+        {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background-color: rgba(73, 83, 102, 0.25);
+        }
+
+        .DividerDiamond
+        {
+            width: 9px;
+            height: 9px;
+            background-color: var(--InkSoft);
+            clip-path: var(--Diamond);
+        }
+
+        #TasksLeft
+        {
+            align-self: center;
+            margin-bottom: 14px;
+            color: var(--InkSoft);
+            font-size: 17px;
+        }
+
+        #ClearButton
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            gap: 10px;
+            width: 100%;
+            padding: 13px 20px;
+            border: 1px solid var(--Tan);
+            border-radius: 999px;
+            background-color: #f1bd5c;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition-property: background-color, transform, opacity;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        #ClearButton::before
+        {
+            content: '';
+            width: 11px;
+            height: 11px;
+            background-color: var(--Teal);
+            clip-path: var(--Diamond);
+        }
+
+        #ClearButton:hover:not(:disabled)
+        {
+            background-color: #f1bd5cd5;
+        }
+
+        #ClearButton:active:not(:disabled)
+        {
+            transform: scale(0.98);
+        }
+
+        #ClearButton:disabled
+        {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        header
+        {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        #Prompt
+        {
+            color: var(--InkSoft);
+            font-size: 17px;
+        }
+
+        #Date
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 10px;
+            background-color: var(--Paper);
+            font-weight: 700;
+        }
+
+        #Date::before
+        {
+            content: '';
+            width: 9px;
+            height: 9px;
+            background-color: var(--Lavender);
+            clip-path: var(--Diamond);
+        }
+
+        .TaskBorder
+        {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            gap: 14px;
+            height: 60px;
+            padding: 0px 16px 0px 16px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 12px;
+            background-color: var(--Paper);
+            transition-property: background-color, border-color, box-shadow;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        #TaskInput
+        {
+            gap: 12px;
+            padding: 0px 10px 0px 16px;
+        }
+
+        #TaskInput::before
+        {
+            content: '';
+            flex-shrink: 0;
+            width: 12px;
+            height: 12px;
+            background-color: var(--Lavender);
+            clip-path: var(--Diamond);
+        }
+
+        #TaskInput:focus-within
+        {
+            border-color: var(--Lavender);
+            box-shadow: 0px 0px 0px 3px rgba(154, 130, 219, 0.28);
+        }
+
+        #TaskTextBox
+        {
+            flex: 1;
+            min-width: 0px;
+            height: 40px;
+            border: none;
+            outline-style: none;
+            background-color: transparent;
+            font-size: 19px;
+        }
+
+        #TaskTextBox::placeholder
+        {
+            color: var(--InkSoft);
+            opacity: 0.75;
+        }
+
+        #AddButton
+        {
+            flex-shrink: 0;
+            padding: 8px 22px;
+            border: none;
+            border-radius: 999px;
+            background-color:#f1bd5c;
+            font-weight: 700;
+            cursor: pointer;
+            transition-property: background-color, transform;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        #AddButton:hover
+        {
+            background-color: #f1bd5cd5;
+        }
+
+        #AddButton:active
+        {
+            transform: scale(0.95);
+        }
+
+        #TaskList
+        {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+            min-height: 0px;
+            padding: 4px 6px 4px 4px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(73, 83, 102, 0.3) transparent;
+        }
+
+        #TaskList[data-filter="active"] .TaskBorder:has(.TaskFinisher:checked),
+        #TaskList[data-filter="done"] .TaskBorder:not(:has(.TaskFinisher:checked))
+        {
+            display: none;
+        }
+
+        #TaskList .TaskBorder:hover
+        {
+            box-shadow: 0px 3px 10px rgba(73, 83, 102, 0.12);
+        }
+
+        #TaskList .TaskBorder:not(:has(.TaskFinisher:checked)):hover
+        {
+            background-color: #ffffff;
+        }
+
+        #TaskList .TaskBorder:has(.TaskFinisher:checked)
+        {
+            border-color: #e9d9a8;
+            background-color: var(--GoldTint);
+        }
+
+        #EmptyMessage
+        {
+            padding: 40px 16px;
+            border: 1px dashed #c9bfa8;
+            border-radius: 12px;
+            color: var(--InkSoft);
+            text-align: center;
+        }
+
+        .TaskLabel
+        {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            gap: 14px;
+            min-width: 0px;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .TaskFinisher
+        {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            margin: 0px;
+            border: none;
+            background-color: transparent;
+            cursor: pointer;
+            transition-property: transform, filter;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskFinisher::before
+        {
+            content: '';
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            width: 26px;
+            height: 26px;
+            background-color: var(--Lavender);
+            clip-path: var(--Diamond);
+            transition-property: background-color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskFinisher::after
+        {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 18px;
+            height: 18px;
+            background-color: var(--Paper);
+            clip-path: var(--Diamond);
+            transition-property: background-color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskFinisher:hover::before
+        {
+            background-color: var(--LavenderDeep);
+        }
+
+        .TaskFinisher:active
+        {
+            transform: scale(0.88);
+        }
+
+        .TaskFinisher:checked
+        {
+            filter: drop-shadow(0px 0px 6px rgba(232, 172, 58, 0.85));
+        }
+
+        .TaskFinisher:checked::before
+        {
+            background-color: var(--GoldDeep);
+        }
+
+        .TaskFinisher:checked::after
+        {
+            background-color: var(--Gold);
+        }
+
+        .TaskName
+        {
+            flex: 1;
+            min-width: 0px;
+            font-size: 19px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            user-select: none;
+            transition-property: color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskFinisher:checked + .TaskName
+        {
+            color: var(--InkSoft);
+            text-decoration-line: line-through;
+        }
+
+        .DeleteButton
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background-color: transparent;
+            color: var(--InkSoft);
+            opacity: 0;
+            cursor: pointer;
+            transition-property: opacity, background-color, color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskBorder:hover .DeleteButton,
+        .DeleteButton:focus-visible
+        {
+            opacity: 1;
+        }
+
+        .DeleteButton:hover
+        {
+            background-color: rgba(208, 90, 74, 0.14);
+            color: var(--Rose);
+        }
+
+        .DoneMark
+        {
+            position: relative;
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            opacity: 0;
+            transform: scale(0.6);
+            transition-property: opacity, transform;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .DoneMark::after
+        {
+            content: '';
+            position: absolute;
+            top: 1px;
+            left: 6px;
+            width: 5px;
+            height: 11px;
+            border-style: solid;
+            border-color: var(--Green);
+            border-width: 0px 3px 3px 0px;
+            transform: rotate(45deg);
+        }
+
+        .TaskBorder:has(.TaskFinisher:checked) .DoneMark
+        {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .Tab:focus-visible
+        {
+            outline-style: none;
+            filter: brightness(1.2);
+        }
+
+        .TaskFinisher:focus-visible,
+        #AddButton:focus-visible,
+        #ClearButton:focus-visible,
+        .DeleteButton:focus-visible
+        {
+            outline-color: var(--LavenderDeep);
+            outline-offset: 2px;
+            outline-style: solid;
+            outline-width: 2px;
+        }
+
+        :root[data-theme="dark"]
+        {
+            color-scheme: dark;
+            --Parchment: #262d42;
+            --ParchmentMid: #212839;
+            --ParchmentDeep: #181d2d;
+            --Paper: #2f3752;
+            --PaperLine: #3d4762;
+            --Ink: #e8e3d7;
+            --InkSoft: #a9afc1;
+            --Slate: #161b2c;
+            --Teal: #2a5560;
+            --TealLight: #35707e;
+            --GoldTint: #3b3523;
+        }
+
+        [data-theme="dark"] body::before
+        {
+            filter: brightness(0.7);
+        }
+
+        [data-theme="dark"] .BookTitle,
+        [data-theme="dark"] #Count
+        {
+            color: var(--Ink);
+        }
+
+        [data-theme="dark"] .Tab
+        {
+            color: #ece5d8;
+        }
+
+        [data-theme="dark"] #AddButton,
+        [data-theme="dark"] #ClearButton
+        {
+            color: #3b4255;
+        }
+
+        [data-theme="dark"] #Pages::before
+        {
+            background-image: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0.4) 50%, rgba(255, 255, 255, 0.06) 52%, rgba(0, 0, 0, 0));
+        }
+
+        [data-theme="dark"] #OuterCircle,
+        [data-theme="dark"] #InnerCircle
+        {
+            border-color: rgba(232, 227, 215, 0.3);
+        }
+
+        [data-theme="dark"] #LoadingBar
+        {
+            background-color: rgba(232, 227, 215, 0.14);
+        }
+
+        [data-theme="dark"] .Divider::before,
+        [data-theme="dark"] .Divider::after
+        {
+            background-color: rgba(232, 227, 215, 0.22);
+        }
+
+        [data-theme="dark"] #TaskList
+        {
+            scrollbar-color: rgba(232, 227, 215, 0.3) transparent;
+        }
+
+        [data-theme="dark"] #TaskList .TaskBorder:hover
+        {
+            box-shadow: 0px 3px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        [data-theme="dark"] #TaskList .TaskBorder:not(:has(.TaskFinisher:checked)):hover
+        {
+            background-color: #38415e;
+        }
+
+        [data-theme="dark"] #TaskList .TaskBorder:has(.TaskFinisher:checked)
+        {
+            border-color: rgba(232, 172, 58, 0.45);
+        }
+
+        [data-theme="dark"] #EmptyMessage
+        {
+            border-color: var(--PaperLine);
+        }
+
+        [data-theme="dark"] .RepeatButton:hover,
+        [data-theme="dark"] .RepeatButton[aria-pressed="true"]
+        {
+            color: #b9a6f0;
+        }
+
+        [data-theme="dark"] #RewardLabel
+        {
+            color: var(--Gold);
+        }
+
+        [data-theme="dark"] #RewardBox
+        {
+            border-color: rgba(232, 172, 58, 0.45);
+        }
+
+        #HeaderTools
+        {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #SettingsButton
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 10px;
+            background-color: var(--Paper);
+            color: var(--InkSoft);
+            cursor: pointer;
+            transition-property: color, border-color, transform;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        #SettingsButton:hover
+        {
+            border-color: var(--Gold);
+            color: var(--Ink);
+        }
+
+        #SettingsButton:active
+        {
+            transform: scale(0.94);
+        }
+
+        .RepeatButton
+        {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background-color: transparent;
+            color: var(--InkSoft);
+            opacity: 0;
+            cursor: pointer;
+            transition-property: opacity, background-color, color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskBorder:hover .RepeatButton,
+        .RepeatButton:focus-visible,
+        .RepeatButton[aria-pressed="true"]
+        {
+            opacity: 1;
+        }
+
+        .RepeatButton:hover
+        {
+            background-color: rgba(154, 130, 219, 0.2);
+            color: var(--LavenderDeep);
+        }
+
+        .RepeatButton[aria-pressed="true"]
+        {
+            background-color: rgba(154, 130, 219, 0.22);
+            color: var(--LavenderDeep);
+        }
+
+        #NewRepeatButton
+        {
+            opacity: 1;
+        }
+
+        #BulkActions
+        {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .SmallButton
+        {
+            flex: 1;
+            padding: 9px 12px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 999px;
+            background-color: var(--Paper);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition-property: background-color, border-color, color, transform, opacity;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .SmallButton:hover:not(:disabled)
+        {
+            background-color: var(--ParchmentDeep);
+        }
+
+        .SmallButton:active:not(:disabled)
+        {
+            transform: scale(0.97);
+        }
+
+        .SmallButton:disabled
+        {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #ClearAllButton:hover:not(:disabled)
+        {
+            border-color: var(--Rose);
+            background-color: rgba(208, 90, 74, 0.14);
+            color: var(--Rose);
+        }
+
+        .Dialog
+        {
+            width: calc(100% - 32px);
+            max-width: 420px;
+            margin: auto;
+            padding: 0px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 18px;
+            background-color: var(--Parchment);
+            color: var(--Ink);
+            box-shadow: 0px 24px 60px rgba(10, 14, 28, 0.5), inset 0px 0px 0px 2px rgba(211, 188, 142, 0.35);
+        }
+
+        .Dialog::backdrop
+        {
+            background-color: rgba(12, 16, 32, 0.6);
+            backdrop-filter: blur(3px);
+        }
+
+        .Dialog[open]
+        {
+            animation-name: DialogIn;
+            animation-duration: 220ms;
+            animation-timing-function: ease;
+        }
+
+        @keyframes DialogIn
+        {
+            from
+            {
+                opacity: 0;
+                transform: translateY(12px) scale(0.97);
+            }
+
+            to
+            {
+                opacity: 1;
+                transform: translateY(0px) scale(1);
+            }
+        }
+
+        .DialogBody
+        {
+            display: flex;
+            flex-direction: column;
+            padding: 28px 28px 24px 28px;
+            text-align: left;
+        }
+
+        .DialogBody.Centered
+        {
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+        }
+
+        .DialogTitle
+        {
+            margin-bottom: 4px;
+            color: var(--Ink);
+            font-family: 'Alegreya', serif;
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 36px;
+        }
+
+        .DialogText
+        {
+            color: var(--InkSoft);
+            line-height: 24px;
+        }
+
+        .DialogActions
+        {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .Centered .DialogActions
+        {
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .DialogButton
+        {
+            padding: 10px 22px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 999px;
+            background-color: var(--Paper);
+            font-weight: 700;
+            cursor: pointer;
+            transition-property: background-color, transform;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .DialogButton:hover
+        {
+            background-color: var(--ParchmentDeep);
+        }
+
+        .DialogButton:active
+        {
+            transform: scale(0.96);
+        }
+
+        .DialogButton.Primary
+        {
+            border-color: var(--Tan);
+            background-color: #f1bd5c;
+            color: #3b4255;
+        }
+
+        .DialogButton.Primary:hover
+        {
+            background-color: #f1bd5cd5;
+        }
+
+        .DialogButton.Danger
+        {
+            border-color: var(--Rose);
+            background-color: var(--Rose);
+            color: #ffffff;
+        }
+
+        .DialogButton.Danger:hover
+        {
+            background-color: #bd4c3d;
+        }
+
+        .SettingRow
+        {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 0px 14px 0px;
+            border-bottom: 1px solid var(--PaperLine);
+            cursor: pointer;
+        }
+
+        .SettingRow.Stacked
+        {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0px;
+            border-bottom: none;
+            cursor: default;
+        }
+
+        .SettingInfo
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .SettingName
+        {
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .SettingHint
+        {
+            color: var(--InkSoft);
+            font-size: 16px;
+            line-height: 20px;
+        }
+
+        .Switch
+        {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            flex-shrink: 0;
+            width: 46px;
+            height: 26px;
+            margin: 0px;
+            border-radius: 999px;
+            background-color: rgba(90, 99, 119, 0.35);
+            cursor: pointer;
+            transition-property: background-color;
+            transition-duration: 200ms;
+            transition-timing-function: ease;
+        }
+
+        .Switch::after
+        {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.3);
+            transition-property: transform;
+            transition-duration: 200ms;
+            transition-timing-function: ease;
+        }
+
+        .Switch:checked
+        {
+            background-color: var(--LavenderDeep);
+        }
+
+        .Switch:checked::after
+        {
+            transform: translateX(20px);
+        }
+
+        .TextField
+        {
+            width: 100%;
+            margin-top: 10px;
+            padding: 11px 14px;
+            border: 1px solid var(--PaperLine);
+            border-radius: 10px;
+            outline-style: none;
+            background-color: var(--Paper);
+            font-size: 19px;
+            transition-property: border-color, box-shadow;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TextField::placeholder
+        {
+            color: var(--InkSoft);
+            opacity: 0.7;
+        }
+
+        .TextField:focus
+        {
+            border-color: var(--Lavender);
+            box-shadow: 0px 0px 0px 3px rgba(154, 130, 219, 0.28);
+        }
+
+        .RewardGem
+        {
+            filter: drop-shadow(0px 0px 10px rgba(232, 172, 58, 0.8));
+        }
+
+        .RewardGem::before
+        {
+            content: '';
+            display: block;
+            width: 44px;
+            height: 44px;
+            background-color: var(--Gold);
+            clip-path: var(--Diamond);
+        }
+
+        #RewardBox
+        {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e9d9a8;
+            border-radius: 12px;
+            background-color: var(--GoldTint);
+        }
+
+        #RewardLabel
+        {
+            color: var(--GoldDeep);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        #RewardText
+        {
+            margin-top: 4px;
+            font-family: 'Alegreya', serif;
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 30px;
+            overflow-wrap: anywhere;
+        }
+
+        #SettingsButton:focus-visible,
+        .RepeatButton:focus-visible,
+        .SmallButton:focus-visible,
+        .DialogButton:focus-visible,
+        .Switch:focus-visible
+        {
+            outline-color: var(--Lavender);
+            outline-offset: 2px;
+            outline-style: solid;
+            outline-width: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce)
+        {
+            .Dialog[open]
+            {
+                animation-duration: 0ms;
+            }
+        }
+
+        @media (hover: none)
+        {
+            .DeleteButton
+            {
+                opacity: 1;
+            }
+
+            .RepeatButton
+            {
+                opacity: 1;
+            }
+
+            .Tab
+            {
+                transform: translateY(-72px);
+            }
+        }
+
+        @media (max-width: 900px)
+        {
+            main
+            {
+                align-items: flex-start;
+                padding: 80px 14px 32px 14px;
+            }
+
+            #Book
+            {
+                height: auto;
+            }
+
+            #Pages
+            {
+                flex-direction: column;
+                height: auto;
+            }
+
+            #Pages::before
+            {
+                display: none;
+            }
+
+            #LeftSide
+            {
+                width: 100%;
+            }
+
+            #RightSide
+            {
+                padding: 28px 22px;
+            }
+
+            #TaskList
+            {
+                flex: none;
+                max-height: 360px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce)
+        {
+            *
+            {
+                transition-duration: 0ms;
+            }
+        }
+
+        #BackgroundCanvas
+        {
+            position: fixed;
+            top: 0px;
+            left: 0px;
+            z-index: -1;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        [data-theme="dark"] #BackgroundCanvas
+        {
+            opacity: 0.75;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="BackgroundCanvas" aria-hidden="true"></canvas>
+    <main>
+        <div id="Book">
+            <nav id="Tabs" aria-label="Filter tasks">
+                <button class="Tab" type="button" data-filter="all" aria-pressed="true">All</button>
+                <button class="Tab" type="button" data-filter="active" aria-pressed="false">Active</button>
+                <button class="Tab" type="button" data-filter="done" aria-pressed="false">Done</button>
+            </nav>
+
+            <div id="Ribbon"></div>
+
+            <div id="Pages">
+                <section class="InsideBook" id="LeftSide">
+                    <h1 class="BookTitle">Dailys</h1>
+                    <p id="Tagline">Finish your tasks to fill the page.</p>
+
+                    <div id="OuterCircle">
+                        <div id="InnerCircle">
+                            <p id="Count">0/0</p>
+                        </div>
+                    </div>
+
+                    <div id="LoadingBar">
+                        <div id="LoadingFill"></div>
+                    </div>
+
+                    <div class="Divider">
+                        <span class="DividerDiamond"></span>
+                    </div>
+
+                    <p id="TasksLeft">No tasks yet</p>
+
+                    <div id="BulkActions">
+                        <button class="SmallButton" id="CheckAllButton" type="button">Check all</button>
+                        <button class="SmallButton" id="ClearAllButton" type="button">Clear all</button>
+                    </div>
+
+                    <button id="ClearButton" type="button">Clear done</button>
+                </section>
+
+                <section class="InsideBook" id="RightSide">
+                    <header>
+                        <p id="Prompt">What will you finish today?</p>
+
+                        <div id="HeaderTools">
+                            <p id="Date"></p>
+
+                            <button id="SettingsButton" type="button" aria-label="Settings" title="Settings">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="15" cy="6" r="2" stroke="currentColor" stroke-width="2"/>
+                                    <circle cx="9" cy="12" r="2" stroke="currentColor" stroke-width="2"/>
+                                    <circle cx="17" cy="18" r="2" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </header>
+
+                    <form class="TaskBorder" id="TaskInput">
+                        <input id="TaskTextBox" type="text" placeholder="Write a new task" maxlength="40" autocomplete="off" required>
+                        <button class="RepeatButton" id="NewRepeatButton" type="button" aria-pressed="false" aria-label="Repeat every day" title="Repeat every day">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <button id="AddButton" type="submit">Add</button>
+                    </form>
+
+                    <div id="TaskList" data-filter="all">
+                        <p id="EmptyMessage" hidden></p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <template id="TaskTemplate">
+        <div class="TaskBorder">
+            <label class="TaskLabel">
+                <input class="TaskFinisher" type="checkbox">
+                <span class="TaskName"></span>
+            </label>
+            <button class="RepeatButton" type="button" aria-pressed="false" aria-label="Repeat every day" title="Repeat every day">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <button class="DeleteButton" type="button" aria-label="Delete task">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <span class="DoneMark" aria-hidden="true"></span>
+        </div>
+    </template>
+
+    <dialog class="Dialog" id="SettingsDialog" aria-label="Settings">
+        <form class="DialogBody" method="dialog">
+            <h2 class="DialogTitle">Settings</h2>
+
+            <label class="SettingRow">
+                <span class="SettingInfo">
+                    <span class="SettingName">Dark mode</span>
+                    <span class="SettingHint">Easier on the eyes at night.</span>
+                </span>
+                <input class="Switch" id="ThemeSwitch" type="checkbox">
+            </label>
+
+            <label class="SettingRow">
+                <span class="SettingInfo">
+                    <span class="SettingName">Congratulations message</span>
+                    <span class="SettingHint">Pop up a message when you finish every task.</span>
+                </span>
+                <input class="Switch" id="CongratsSwitch" type="checkbox">
+            </label>
+
+            <div class="SettingRow Stacked">
+                <label class="SettingInfo" for="RewardInput">
+                    <span class="SettingName">Your reward</span>
+                    <span class="SettingHint">Shown when you finish every task. Leave it empty for none.</span>
+                </label>
+                <input class="TextField" id="RewardInput" type="text" maxlength="80" placeholder="Input custom message" autocomplete="off">
+            </div>
+
+            <div class="DialogActions">
+                <button class="DialogButton Primary" type="submit">Done</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="Dialog" id="ConfirmDialog" aria-label="Clear all tasks">
+        <form class="DialogBody" method="dialog">
+            <h2 class="DialogTitle">Clear all tasks?</h2>
+            <p class="DialogText">This removes every task, including the ones that repeat every day. You can't undo this.</p>
+
+            <div class="DialogActions">
+                <button class="DialogButton" type="submit" value="cancel">Cancel</button>
+                <button class="DialogButton Danger" type="submit" value="confirm">Clear all</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="Dialog" id="CompleteDialog" aria-label="All tasks done">
+        <form class="DialogBody Centered" method="dialog">
+            <span class="RewardGem" aria-hidden="true"></span>
+
+            <div id="CongratsBlock">
+                <h2 class="DialogTitle">All done!</h2>
+                <p class="DialogText">Congratulations, you finished every task. Great work!</p>
+            </div>
+
+            <div id="RewardBox">
+                <p id="RewardLabel">Your reward</p>
+                <p id="RewardText"></p>
+            </div>
+
+            <div class="DialogActions">
+                <button class="DialogButton Primary" type="submit">Ok</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script>
+        const TaskForm = document.getElementById("TaskInput");
+        const TaskTextBox = document.getElementById("TaskTextBox");
+        const NewRepeatButton = document.getElementById("NewRepeatButton");
+        const TaskList = document.getElementById("TaskList");
+        const TaskTemplate = document.getElementById("TaskTemplate");
+        const EmptyMessage = document.getElementById("EmptyMessage");
+        const CountText = document.getElementById("Count");
+        const LoadingFill = document.getElementById("LoadingFill");
+        const TasksLeftText = document.getElementById("TasksLeft");
+        const CheckAllButton = document.getElementById("CheckAllButton");
+        const ClearAllButton = document.getElementById("ClearAllButton");
+        const ClearButton = document.getElementById("ClearButton");
+        const DateText = document.getElementById("Date");
+        const LeftSide = document.getElementById("LeftSide");
+        const Tabs = document.querySelectorAll(".Tab");
+        const SettingsButton = document.getElementById("SettingsButton");
+        const SettingsDialog = document.getElementById("SettingsDialog");
+        const ThemeSwitch = document.getElementById("ThemeSwitch");
+        const CongratsSwitch = document.getElementById("CongratsSwitch");
+        const RewardInput = document.getElementById("RewardInput");
+        const ConfirmDialog = document.getElementById("ConfirmDialog");
+        const CompleteDialog = document.getElementById("CompleteDialog");
+        const CongratsBlock = document.getElementById("CongratsBlock");
+        const RewardBox = document.getElementById("RewardBox");
+        const RewardText = document.getElementById("RewardText");
+
+        const TasksKey = "DailysTasks";
+        const DayKey = "DailysLastDay";
+        const SettingsKey = "DailysSettings";
+
+        const StartingTasks = ["Finish homework", "Study for exams", "Write a book", "Learn how to code", "Go outside"];
+
+        const Settings =
+        {
+            Theme: document.documentElement.dataset.theme,
+            Congrats: true,
+            Reward: "",
+            ...ReadStorage(SettingsKey, {})
+        };
+
+        let CurrentFilter = "all";
+        let WasComplete = false;
+
+        function ReadStorage(Key, Fallback)
+        {
+            try
+            {
+                const Raw = localStorage.getItem(Key);
+
+                return Raw === null ? Fallback : JSON.parse(Raw);
+            }
+            catch
+            {
+                return Fallback;
+            }
+        }
+
+        function WriteStorage(Key, Value)
+        {
+            try
+            {
+                localStorage.setItem(Key, JSON.stringify(Value));
+            }
+            catch
+            {
+                return;
+            }
+        }
+
+        function SaveSettings()
+        {
+            WriteStorage(SettingsKey, Settings);
+        }
+
+        function SaveTasks()
+        {
+            const Data = [];
+
+            for (const Row of TaskList.querySelectorAll(".TaskBorder"))
+            {
+                Data.push(
+                {
+                    Name: Row.querySelector(".TaskName").textContent,
+                    Done: Row.querySelector(".TaskFinisher").checked,
+                    Repeat: Row.dataset.repeat === "true"
+                });
+            }
+
+            WriteStorage(TasksKey, Data);
+        }
+
+        function GetToday()
+        {
+            const Now = new Date();
+
+            return `${Now.getFullYear()}-${Now.getMonth() + 1}-${Now.getDate()}`;
+        }
+
+        function SetRepeat(Row, Repeat)
+        {
+            Row.dataset.repeat = Boolean(Repeat);
+            Row.querySelector(".RepeatButton").setAttribute("aria-pressed", Boolean(Repeat));
+        }
+
+        function AddTask(Name, Done = false, Repeat = false)
+        {
+            const Row = TaskTemplate.content.firstElementChild.cloneNode(true);
+
+            Row.querySelector(".TaskName").textContent = Name;
+            Row.querySelector(".TaskFinisher").checked = Done;
+            SetRepeat(Row, Repeat);
+            TaskList.append(Row);
+        }
+
+        function UpdateEmptyMessage(Total, Done)
+        {
+            let Message = "";
+
+            if (Total === 0)
+            {
+                Message = "No tasks yet. Add one above.";
+            }
+            else if (CurrentFilter === "active" && Done === Total)
+            {
+                Message = "Everything is done. Nice work!";
+            }
+            else if (CurrentFilter === "done" && Done === 0)
+            {
+                Message = "Nothing finished yet.";
+            }
+
+            EmptyMessage.textContent = Message;
+            EmptyMessage.hidden = Message === "";
+        }
+
+        function ShowCompletion()
+        {
+            const Reward = Settings.Reward.trim();
+
+            if (!Settings.Congrats && Reward === "")
+            {
+                return;
+            }
+
+            CongratsBlock.hidden = !Settings.Congrats;
+            RewardBox.hidden = Reward === "";
+            RewardText.textContent = Reward;
+
+            if (!CompleteDialog.open)
+            {
+                CompleteDialog.showModal();
+            }
+        }
+
+        function UpdateProgress(Celebrate = false)
+        {
+            const Total = TaskList.querySelectorAll(".TaskFinisher").length;
+            const Done = TaskList.querySelectorAll(".TaskFinisher:checked").length;
+            const Clearable = TaskList.querySelectorAll('.TaskBorder[data-repeat="false"]:has(.TaskFinisher:checked)').length;
+            const Left = Total - Done;
+            const Percent = Total === 0 ? 0 : (Done / Total) * 100;
+            const IsComplete = Total > 0 && Left === 0;
+
+            CountText.textContent = `${Done}/${Total}`;
+            LoadingFill.style.width = `${Percent}%`;
+            ClearButton.disabled = Clearable === 0;
+            ClearAllButton.disabled = Total === 0;
+            CheckAllButton.disabled = Total === 0;
+            CheckAllButton.textContent = IsComplete ? "Uncheck all" : "Check all";
+            LeftSide.classList.toggle("Complete", IsComplete);
+
+            if (Total === 0)
+            {
+                TasksLeftText.textContent = "No tasks yet";
+            }
+            else if (Left === 0)
+            {
+                TasksLeftText.textContent = "All tasks done";
+            }
+            else if (Left === 1)
+            {
+                TasksLeftText.textContent = "1 task left";
+            }
+            else
+            {
+                TasksLeftText.textContent = `${Left} tasks left`;
+            }
+
+            UpdateEmptyMessage(Total, Done);
+
+            if (Celebrate && IsComplete && !WasComplete)
+            {
+                ShowCompletion();
+            }
+
+            WasComplete = IsComplete;
+        }
+
+        function SetFilter(Filter)
+        {
+            CurrentFilter = Filter;
+            TaskList.dataset.filter = Filter;
+
+            for (const Tab of Tabs)
+            {
+                Tab.setAttribute("aria-pressed", Tab.dataset.filter === Filter);
+            }
+
+            UpdateProgress();
+        }
+
+        function StartNewDay()
+        {
+            for (const Row of TaskList.querySelectorAll(".TaskBorder"))
+            {
+                const Box = Row.querySelector(".TaskFinisher");
+
+                if (Row.dataset.repeat === "true")
+                {
+                    Box.checked = false;
+                }
+                else if (Box.checked)
+                {
+                    Row.remove();
+                }
+            }
+        }
+
+        function CheckNewDay()
+        {
+            const Today = GetToday();
+
+            DateText.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+            if (ReadStorage(DayKey, Today) !== Today)
+            {
+                StartNewDay();
+                SaveTasks();
+                UpdateProgress();
+            }
+
+            WriteStorage(DayKey, Today);
+        }
+
+        for (const Tab of Tabs)
+        {
+            Tab.addEventListener("click", () =>
+            {
+                SetFilter(Tab.dataset.filter);
+            });
+        }
+
+        NewRepeatButton.addEventListener("click", () =>
+        {
+            const IsOn = NewRepeatButton.getAttribute("aria-pressed") === "true";
+
+            NewRepeatButton.setAttribute("aria-pressed", !IsOn);
+        });
+
+        TaskForm.addEventListener("submit", (FormEvent) =>
+        {
+            FormEvent.preventDefault();
+
+            const Name = TaskTextBox.value.trim();
+            const Repeat = NewRepeatButton.getAttribute("aria-pressed") === "true";
+
+            TaskForm.reset();
+            NewRepeatButton.setAttribute("aria-pressed", false);
+
+            if (Name === "")
+            {
+                return;
+            }
+
+            AddTask(Name, false, Repeat);
+
+            if (CurrentFilter === "done")
+            {
+                SetFilter("all");
+            }
+
+            TaskList.scrollTop = TaskList.scrollHeight;
+            SaveTasks();
+            UpdateProgress();
+        });
+
+        TaskList.addEventListener("change", () =>
+        {
+            SaveTasks();
+            UpdateProgress(true);
+        });
+
+        TaskList.addEventListener("click", (ClickEvent) =>
+        {
+            const DeleteButton = ClickEvent.target.closest(".DeleteButton");
+            const RepeatButton = ClickEvent.target.closest(".RepeatButton");
+
+            if (DeleteButton)
+            {
+                DeleteButton.closest(".TaskBorder").remove();
+                SaveTasks();
+                UpdateProgress();
+            }
+            else if (RepeatButton)
+            {
+                const Row = RepeatButton.closest(".TaskBorder");
+
+                SetRepeat(Row, Row.dataset.repeat !== "true");
+                SaveTasks();
+            }
+        });
+
+        CheckAllButton.addEventListener("click", () =>
+        {
+            const Boxes = TaskList.querySelectorAll(".TaskFinisher");
+            const AllDone = [...Boxes].every((Box) => Box.checked);
+
+            for (const Box of Boxes)
+            {
+                Box.checked = !AllDone;
+            }
+
+            SaveTasks();
+            UpdateProgress(true);
+        });
+
+        ClearButton.addEventListener("click", () =>
+        {
+            for (const Row of TaskList.querySelectorAll('.TaskBorder[data-repeat="false"]:has(.TaskFinisher:checked)'))
+            {
+                Row.remove();
+            }
+
+            SaveTasks();
+            UpdateProgress();
+        });
+
+        ClearAllButton.addEventListener("click", () =>
+        {
+            ConfirmDialog.returnValue = "";
+            ConfirmDialog.showModal();
+        });
+
+        ConfirmDialog.addEventListener("close", () =>
+        {
+            if (ConfirmDialog.returnValue === "confirm")
+            {
+                for (const Row of TaskList.querySelectorAll(".TaskBorder"))
+                {
+                    Row.remove();
+                }
+
+                SaveTasks();
+                UpdateProgress();
+            }
+        });
+
+        SettingsButton.addEventListener("click", () =>
+        {
+            SettingsDialog.showModal();
+        });
+
+        ThemeSwitch.addEventListener("change", () =>
+        {
+            Settings.Theme = ThemeSwitch.checked ? "dark" : "light";
+            document.documentElement.dataset.theme = Settings.Theme;
+            SaveSettings();
+        });
+
+        CongratsSwitch.addEventListener("change", () =>
+        {
+            Settings.Congrats = CongratsSwitch.checked;
+            SaveSettings();
+        });
+
+        RewardInput.addEventListener("input", () =>
+        {
+            Settings.Reward = RewardInput.value;
+            SaveSettings();
+        });
+
+        for (const Dialog of document.querySelectorAll(".Dialog"))
+        {
+            Dialog.addEventListener("click", (ClickEvent) =>
+            {
+                if (ClickEvent.target === Dialog)
+                {
+                    Dialog.close();
+                }
+            });
+        }
+
+        ThemeSwitch.checked = Settings.Theme === "dark";
+        CongratsSwitch.checked = Settings.Congrats;
+        RewardInput.value = Settings.Reward;
+
+        const SavedTasks = ReadStorage(TasksKey, null);
+
+        if (SavedTasks === null)
+        {
+            for (const Name of StartingTasks)
+            {
+                AddTask(Name);
+            }
+        }
+        else
+        {
+            for (const Task of SavedTasks)
+            {
+                AddTask(Task.Name, Task.Done, Task.Repeat);
+            }
+        }
+
+        CheckNewDay();
+        UpdateProgress();
+        setInterval(CheckNewDay, 60000);
+
+        const BackgroundCanvas = document.getElementById("BackgroundCanvas");
+        const BackgroundContext = BackgroundCanvas.getContext("2d");
+        const ReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        const WaveLines =
+        [
+            { Base: 0.30, Amplitude: 34, Length: 1000, Speed: -0.00030, Phase: 1.2, Alpha: 0.22 },
+            { Base: 0.62, Amplitude: 40, Length: 900, Speed: 0.00035, Phase: 0.0, Alpha: 0.34 },
+            { Base: 0.70, Amplitude: 54, Length: 1200, Speed: -0.00025, Phase: 2.1, Alpha: 0.26 },
+            { Base: 0.80, Amplitude: 30, Length: 700, Speed: 0.00042, Phase: 4.0, Alpha: 0.2 }
+        ];
+
+        let CanvasWidth = 0;
+        let CanvasHeight = 0;
+        let WaveScale = 1;
+        let Particles = [];
+        let LastTime = 0;
+        let AnimationId = 0;
+
+        function MakeParticle(RandomHeight)
+        {
+            return {
+                X: Math.random() * CanvasWidth,
+                Y: RandomHeight ? Math.random() * CanvasHeight : CanvasHeight + 10,
+                Radius: 0.6 + Math.random() * 1.6,
+                Speed: 4 + Math.random() * 10,
+                Drift: (Math.random() - 0.5) * 6,
+                Twinkle: Math.random() * Math.PI * 2,
+                TwinkleSpeed: 0.6 + Math.random() * 1.4
+            };
+        }
+
+        function ResizeCanvas()
+        {
+            const Ratio = Math.min(window.devicePixelRatio || 1, 2);
+            const WidthChanged = window.innerWidth !== CanvasWidth;
+
+            CanvasWidth = window.innerWidth;
+            CanvasHeight = window.innerHeight;
+            WaveScale = Math.min(1, Math.max(0.45, CanvasWidth / 1400));
+
+            BackgroundCanvas.width = CanvasWidth * Ratio;
+            BackgroundCanvas.height = CanvasHeight * Ratio;
+            BackgroundContext.setTransform(Ratio, 0, 0, Ratio, 0, 0);
+
+            if (WidthChanged || Particles.length === 0)
+            {
+                const Count = Math.min(Math.floor((CanvasWidth * CanvasHeight) / 16000), 110);
+
+                Particles = Array.from({ length: Count }, () => MakeParticle(true));
+            }
+        }
+
+        function DrawWave(Wave, Time)
+        {
+            const Length = Wave.Length * WaveScale;
+            const Amplitude = Wave.Amplitude * WaveScale;
+
+            BackgroundContext.beginPath();
+
+            for (let X = 0; X <= CanvasWidth + 8; X += 8)
+            {
+                const Angle = (X / Length) * Math.PI * 2;
+                const Y = Wave.Base * CanvasHeight
+                    + Amplitude * Math.sin(Angle + Wave.Phase + Time * Wave.Speed)
+                    + Amplitude * 0.4 * Math.sin(Angle * 2.3 - Wave.Phase - Time * Wave.Speed * 1.6);
+
+                if (X === 0)
+                {
+                    BackgroundContext.moveTo(X, Y);
+                }
+                else
+                {
+                    BackgroundContext.lineTo(X, Y);
+                }
+            }
+
+            BackgroundContext.lineWidth = 6;
+            BackgroundContext.strokeStyle = `rgba(111, 134, 214, ${Wave.Alpha * 0.18})`;
+            BackgroundContext.stroke();
+
+            BackgroundContext.lineWidth = 1.5;
+            BackgroundContext.strokeStyle = `rgba(140, 162, 235, ${Wave.Alpha})`;
+            BackgroundContext.stroke();
+        }
+
+        function DrawParticle(Particle, Time, Delta)
+        {
+            Particle.Y -= Particle.Speed * Delta;
+            Particle.X += Particle.Drift * Delta;
+
+            if (Particle.Y < -10)
+            {
+                Object.assign(Particle, MakeParticle(false));
+            }
+
+            if (Particle.X < -10)
+            {
+                Particle.X = CanvasWidth + 10;
+            }
+            else if (Particle.X > CanvasWidth + 10)
+            {
+                Particle.X = -10;
+            }
+
+            const Pulse = 0.5 + 0.5 * Math.sin((Time / 1000) * Particle.TwinkleSpeed + Particle.Twinkle);
+
+            BackgroundContext.beginPath();
+            BackgroundContext.arc(Particle.X, Particle.Y, Particle.Radius, 0, Math.PI * 2);
+            BackgroundContext.fillStyle = `rgba(200, 215, 255, ${0.2 + 0.4 * Pulse})`;
+            BackgroundContext.fill();
+        }
+
+        function DrawFrame(Time)
+        {
+            const Delta = ReducedMotion.matches ? 0 : Math.min((Time - LastTime) / 1000, 0.05);
+
+            LastTime = Time;
+            BackgroundContext.clearRect(0, 0, CanvasWidth, CanvasHeight);
+
+            for (const Wave of WaveLines)
+            {
+                DrawWave(Wave, Time);
+            }
+
+            for (const Particle of Particles)
+            {
+                DrawParticle(Particle, Time, Delta);
+            }
+
+            if (!ReducedMotion.matches)
+            {
+                AnimationId = requestAnimationFrame(DrawFrame);
+            }
+        }
+
+        function StartBackground()
+        {
+            cancelAnimationFrame(AnimationId);
+            ResizeCanvas();
+            AnimationId = requestAnimationFrame(DrawFrame);
+        }
+
+        window.addEventListener("resize", StartBackground);
+        ReducedMotion.addEventListener("change", StartBackground);
+        StartBackground();
+    </script>
+</body>
+</html>
