@@ -8,7 +8,7 @@
     <script>
         (function ()
         {
-            let Theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "dark" : "light";
+            let Theme = "light";
 
             try
             {
@@ -157,10 +157,17 @@
         }
 
         .Tab[aria-pressed="true"],
-        .Tab:hover,
         .Tab:focus-visible
         {
             transform: translateY(-72px);
+        }
+
+        @media (hover: hover)
+        {
+            .Tab:hover
+            {
+                transform: translateY(-72px);
+            }
         }
 
         .Tab[data-filter="active"]
@@ -183,16 +190,29 @@
             background-color: #468458;
         }
 
-        #Ribbon
+        #RibbonZone
         {
             position: absolute;
             top: -4px;
-            right: 18px;
+            right: -12px;
             z-index: 2;
+            width: 60px;
+            height: 84px;
+            cursor: pointer;
+        }
+
+        #Ribbon
+        {
+            position: absolute;
+            top: 0px;
+            left: 0px;
             width: 30px;
             height: 84px;
             background-color: #4a86c8;
             clip-path: polygon(0px 0px, 100% 0px, 100% 100%, 50% 82%, 0px 100%);
+            transition-property: transform;
+            transition-duration: 250ms;
+            transition-timing-function: ease;
         }
 
         #Pages
@@ -452,7 +472,7 @@
             align-items: center;
             flex-shrink: 0;
             gap: 14px;
-            height: 60px;
+            min-height: 60px;
             padding: 0px 16px 0px 16px;
             border: 1px solid var(--PaperLine);
             border-radius: 12px;
@@ -657,9 +677,12 @@
             flex: 1;
             min-width: 0px;
             font-size: 19px;
-            white-space: nowrap;
-            text-overflow: ellipsis;
+            line-height: 24px;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: var(--NameLines);
             overflow: hidden;
+            overflow-wrap: anywhere;
             user-select: none;
             transition-property: color;
             transition-duration: 150ms;
@@ -1293,11 +1316,6 @@
             {
                 opacity: 1;
             }
-
-            .Tab
-            {
-                transform: translateY(-72px);
-            }
         }
 
         @media (max-width: 900px)
@@ -1364,6 +1382,127 @@
         {
             opacity: 0.75;
         }
+
+        :root
+        {
+            --NameLines: 1;
+        }
+
+        .TaskLabel
+        {
+            align-self: stretch;
+        }
+
+        .ExpandButton
+        {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background-color: transparent;
+            color: var(--InkSoft);
+            cursor: pointer;
+            transition-property: background-color, color;
+            transition-duration: 150ms;
+            transition-timing-function: ease;
+        }
+
+        .TaskBorder.Truncated .ExpandButton
+        {
+            display: flex;
+        }
+
+        .ExpandButton:hover
+        {
+            background-color: rgba(154, 130, 219, 0.2);
+            color: var(--LavenderDeep);
+        }
+
+        .ExpandButton svg
+        {
+            transition-property: transform;
+            transition-duration: 200ms;
+            transition-timing-function: ease;
+        }
+
+        .ExpandButton[aria-expanded="true"] svg
+        {
+            transform: rotate(180deg);
+        }
+
+        .ExpandButton:focus-visible
+        {
+            outline-color: var(--Lavender);
+            outline-offset: 2px;
+            outline-style: solid;
+            outline-width: 2px;
+        }
+
+        [data-theme="dark"] .ExpandButton:hover
+        {
+            color: #b9a6f0;
+        }
+
+        .TaskBorder.Expanded
+        {
+            flex-wrap: wrap;
+            row-gap: 4px;
+            padding-top: 12px;
+            padding-bottom: 8px;
+        }
+
+        .TaskBorder.Expanded .TaskLabel
+        {
+            flex: 1 1 100%;
+            align-self: auto;
+        }
+
+        .TaskBorder.Expanded .TaskName
+        {
+            display: block;
+            overflow: visible;
+        }
+
+        .TaskBorder.Expanded .ExpandButton
+        {
+            margin-left: auto;
+        }
+
+        @media (max-width: 600px)
+        {
+            :root
+            {
+                --NameLines: 2;
+            }
+
+            .TaskBorder
+            {
+                gap: 8px;
+                padding: 0px 8px 0px 12px;
+            }
+
+            .TaskLabel
+            {
+                gap: 10px;
+            }
+
+            .RepeatButton,
+            .DeleteButton,
+            .ExpandButton
+            {
+                width: 34px;
+                height: 34px;
+            }
+
+            .DoneMark
+            {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1376,7 +1515,9 @@
                 <button class="Tab" type="button" data-filter="done" aria-pressed="false">Done</button>
             </nav>
 
-            <div id="Ribbon"></div>
+            <div id="RibbonZone" aria-hidden="true">
+                <div id="Ribbon"></div>
+            </div>
 
             <div id="Pages">
                 <section class="InsideBook" id="LeftSide">
@@ -1449,6 +1590,11 @@
                 <input class="TaskFinisher" type="checkbox">
                 <span class="TaskName"></span>
             </label>
+            <button class="ExpandButton" type="button" aria-expanded="false" aria-label="Show full task" title="Show full task">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
             <button class="RepeatButton" type="button" aria-pressed="false" aria-label="Repeat every day" title="Repeat every day">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1558,6 +1704,30 @@
 
         const TasksKey = "DailysTasks";
         const DayKey = "DailysLastDay";
+
+        const RibbonZone = document.getElementById("RibbonZone");
+
+        const NameObserver = new ResizeObserver((Entries) =>
+        {
+            for (const Entry of Entries)
+            {
+                CheckTruncation(Entry.target);
+            }
+        });
+
+        function CheckTruncation(Name)
+        {
+            const Row = Name.closest(".TaskBorder");
+
+            if (!Row)
+            {
+                return;
+            }
+
+            const IsCut = Name.scrollHeight > Name.clientHeight + 1;
+
+            Row.classList.toggle("Truncated", IsCut || Row.classList.contains("Expanded"));
+        }
         const SettingsKey = "DailysSettings";
 
         const StartingTasks = ["Finish homework", "Study for exams", "Write a book", "Learn how to code", "Go outside"];
@@ -1642,6 +1812,7 @@
             Row.querySelector(".TaskFinisher").checked = Done;
             SetRepeat(Row, Repeat);
             TaskList.append(Row);
+            NameObserver.observe(Row.querySelector(".TaskName"));
         }
 
         function UpdateEmptyMessage(Total, Done)
@@ -1826,6 +1997,7 @@
         {
             const DeleteButton = ClickEvent.target.closest(".DeleteButton");
             const RepeatButton = ClickEvent.target.closest(".RepeatButton");
+            const ExpandButton = ClickEvent.target.closest(".ExpandButton");
 
             if (DeleteButton)
             {
@@ -1839,6 +2011,16 @@
 
                 SetRepeat(Row, Row.dataset.repeat !== "true");
                 SaveTasks();
+            }
+            else if (ExpandButton)
+            {
+                const Row = ExpandButton.closest(".TaskBorder");
+                const IsOpen = Row.classList.toggle("Expanded");
+
+                ExpandButton.setAttribute("aria-expanded", IsOpen);
+                ExpandButton.setAttribute("aria-label", IsOpen ? "Show less" : "Show full task");
+                ExpandButton.title = IsOpen ? "Show less" : "Show full task";
+                CheckTruncation(Row.querySelector(".TaskName"));
             }
         });
 
@@ -1946,6 +2128,19 @@
         CheckNewDay();
         UpdateProgress();
         setInterval(CheckNewDay, 60000);
+
+        RibbonZone.addEventListener("click", () =>
+        {
+            RibbonZone.classList.toggle("Pulled");
+        });
+
+        document.fonts.ready.then(() =>
+        {
+            for (const Name of TaskList.querySelectorAll(".TaskName"))
+            {
+                CheckTruncation(Name);
+            }
+        });
 
         const BackgroundCanvas = document.getElementById("BackgroundCanvas");
         const BackgroundContext = BackgroundCanvas.getContext("2d");
